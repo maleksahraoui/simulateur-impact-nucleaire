@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rayon 5 — Simulateur d'Impact Nucléaire</title>
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <h1>Rayon 5</h1>
+    <span class="tag">Simulateur d'Impact Nucléaire — outil éducatif, ordres de grandeur</span>
+    <div id="topbar-actions">
+      <button id="view-toggle" class="icon-btn" title="Basculer la vue 2D/3D">🏙️</button>
+      <button id="mute-toggle" class="icon-btn" title="Son activé">🔊</button>
+      <button id="theme-toggle" class="icon-btn" title="Changer de thème">☀️</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <aside id="controls">
+      <section class="card">
+        <h2>Scénario</h2>
+        <label class="field">
+          <span>Nom</span>
+          <input id="scenario-name" type="text" placeholder="Ex. Hiroshima — 15 kt">
+        </label>
+        <div class="radio-row">
+          <label><input type="radio" name="mode" value="simple" checked> Simple</label>
+          <label><input type="radio" name="mode" value="multi"> Frappes multiples</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Paramètres</h2>
+        <label class="field">
+          <span>Engin</span>
+          <select id="weapon"></select>
+        </label>
+        <div class="field" id="custom-yield-row" style="display:none">
+          <span>Puissance (kt)</span>
+          <input id="custom-yield" type="number" min="0.1" step="1" value="15">
+        </div>
+        <label class="field">
+          <span>Altitude</span>
+          <select id="burst">
+            <option value="air">Aérienne</option>
+            <option value="surface">Au sol</option>
+          </select>
+        </label>
+        <div class="radio-row">
+          <label><input type="checkbox" id="mushroom-toggle" checked> Champignon atomique 3D</label>
+        </div>
+        <button id="apply-params" class="btn ghost">Appliquer au dernier point</button>
+      </section>
+
+      <section class="card">
+        <h2>Point d'impact</h2>
+        <div class="search">
+          <input id="search" type="text" placeholder="Rechercher une ville…">
+          <button id="search-btn" class="btn ghost">🔍</button>
+        </div>
+        <p class="hint">Ou cliquez directement sur la carte.</p>
+        <label class="field">
+          <span>Densité pop. (hab/km²)</span>
+          <input id="density" type="range" min="500" max="15000" step="500" value="4000">
+        </label>
+        <p class="hint"><span id="density-val">4 000</span> hab/km²</p>
+      </section>
+
+      <section class="card">
+        <h2>Visualisation avancée</h2>
+        <div class="radio-row">
+          <label><input type="checkbox" id="heatmap-toggle"> Carte de chaleur</label>
+        </div>
+        <div class="radio-row">
+          <label><input type="checkbox" id="realtime-toggle"> Temps réel</label>
+        </div>
+        <p class="hint">Filtrer les zones affichées :</p>
+        <div id="zone-filters" class="radio-row filters"></div>
+        <button id="infra-btn" class="btn ghost">Infrastructures proches</button>
+      </section>
+
+      <section class="card actions">
+        <button id="export" class="btn">Exporter HTML</button>
+        <button id="export-json" class="btn ghost">Exporter JSON</button>
+        <button id="save" class="btn ghost">Sauvegarder</button>
+        <button id="load" class="btn ghost">Charger</button>
+        <button id="compare" class="btn ghost" disabled>Comparer</button>
+        <button id="clear" class="btn danger">Effacer</button>
+      </section>
+    </aside>
+
+    <div id="map-wrap">
+      <div id="map"></div>
+      <div id="map-flash"></div>
+      <div id="flash"></div>
+      <div id="webgl-error" style="display:none">
+        <p>⚠ WebGL est requis pour la carte 3D mais n'est pas disponible dans
+        cet environnement. Vérifiez l'accélération graphique du navigateur.</p>
+      </div>
+
+      <aside id="panel">
+        <p id="empty-hint" class="empty">
+          Choisissez un engin, puis cliquez sur la carte pour poser le point d'impact.
+        </p>
+        <div id="results" style="display:none">
+          <p id="place-name" class="place-name" style="display:none"></p>
+          <h2>Zones d'effet</h2>
+          <ul id="legend"></ul>
+          <h2>Conséquences humaines</h2>
+          <div class="stats">
+            <div class="stat"><b id="stat-affected">—</b><span>Population affectée</span></div>
+            <div class="stat"><b id="stat-fatalities">—</b><span>Décès estimés</span></div>
+            <div class="stat"><b id="stat-severe">—</b><span>Blessés graves</span></div>
+            <div class="stat"><b id="stat-light">—</b><span>Blessés légers</span></div>
+            <div class="stat"><b id="stat-area">—</b><span>Surface touchée</span></div>
+          </div>
+          <h2>Statistiques globales</h2>
+          <div class="stats">
+            <div class="stat"><b id="stat-nzones">—</b><span>Zones affichées</span></div>
+            <div class="stat"><b id="stat-surface">—</b><span>Surface totale (km²)</span></div>
+            <div class="stat"><b id="stat-intensity">—</b><span>Intensité cumulée</span></div>
+          </div>
+          <p class="warn">⚠ Ordres de grandeur (± 50 %) — <span id="det-count">0</span>
+            détonation(s). Jamais une prédiction exacte.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="compare-modal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Comparaison de scénarios</h2>
+        <button id="compare-close" class="btn ghost">✕</button>
+      </div>
+      <div id="compare-body"></div>
+    </div>
+  </div>
+
+  <!-- MapLibre GL JS v5 (UMD) et Three.js r160 : r160 est la dernière
+       version de Three publiant un build UMD (supprimé en r161) ; ne pas
+       monter de version sans passer aux modules ES. -->
+  <script src="vendor/maplibre/maplibre-gl.js"></script>
+  <script src="vendor/three/three.min.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/casualties.js"></script>
+  <script src="js/report.js"></script>
+  <script src="js/map3d.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

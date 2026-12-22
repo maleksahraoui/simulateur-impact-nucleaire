@@ -1,0 +1,46 @@
+# Normalisation des fins de ligne
+* text=auto eol=lf
+
+# Sources C/C++ : LF strict
+*.c     text eol=lf
+*.cc    text eol=lf
+*.cpp   text eol=lf
+*.cxx   text eol=lf
+*.h     text eol=lf
+*.hpp   text eol=lf
+*.hxx   text eol=lf
+
+# Build et configuration
+CMakeLists.txt   text eol=lf
+*.cmake          text eol=lf
+*.yml            text eol=lf
+*.yaml           text eol=lf
+*.json           text eol=lf
+*.toml           text eol=lf
+
+# Web
+*.html  text eol=lf
+*.css   text eol=lf
+*.js    text eol=lf
+*.ts    text eol=lf
+
+# Documentation
+*.md    text eol=lf
+*.txt   text eol=lf
+
+# Scripts
+*.sh    text eol=lf
+*.ps1   text eol=crlf
+
+# Binaires
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.pdf   binary
+*.docx  binary
+*.xlsx  binary
+*.pptx  binary
+*.db    binary
+*.sqlite binary
